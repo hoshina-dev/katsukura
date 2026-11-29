@@ -58,9 +58,13 @@ func (m *memoryImages) UploadImage(context.Context, string, string, []byte) (str
 	return "https://cdn.example/part-image/" + m.got, nil
 }
 
+func (m *memoryImages) UploadPDF(context.Context, string, []byte) (string, error) {
+	return "https://cdn.example/part-spec/" + m.got, nil
+}
+
 func TestUploadImage(t *testing.T) {
 	store := &memoryImages{got: "ok"}
-	app := New(nil, nil, Options{Images: store})
+	app := New(nil, nil, Options{Files: store})
 	body := &bytes.Buffer{}
 	w := multipart.NewWriter(body)
 	part, err := w.CreatePart(textproto.MIMEHeader{
@@ -108,4 +112,4 @@ func TestUploadImage(t *testing.T) {
 	}
 }
 
-var _ handlers.ImageStore = (*memoryImages)(nil)
+var _ handlers.FileStore = (*memoryImages)(nil)

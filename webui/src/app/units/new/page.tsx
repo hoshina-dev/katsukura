@@ -7,7 +7,7 @@ import { AddPartForm } from "./AddPartForm";
 export default function NewUnitPage() {
   return (
     <Stack gap="lg">
-      <PageHeader trail={[{ href: "/", label: "Units" }]} title="New unit" />
+      <PageHeader trail={[{ href: "/units", label: "Units" }]} title="New unit" />
       <AddPartForm />
     </Stack>
   );

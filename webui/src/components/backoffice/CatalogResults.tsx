@@ -16,6 +16,7 @@ import {
   parseCatalogView,
   type SearchParams,
   serialLabel,
+  UNITS_HREF,
   skuHref,
 } from "@/libs/inventory";
 import { findItemsBySerial, getCatalog } from "@/libs/katsukuraApi";
@@ -145,7 +146,7 @@ function pageHref(query: CatalogQuery, view: CatalogView, page: number) {
   if (view === "grid") params.set("view", view);
   if (page > 1) params.set("page", String(page));
   const search = params.toString();
-  return search ? `/?${search}` : "/";
+  return search ? `${UNITS_HREF}?${search}` : UNITS_HREF;
 }
 
 export function CatalogResults({

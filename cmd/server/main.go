@@ -67,12 +67,12 @@ func run() error {
 			return fmt.Errorf("STATIC_DIR %s: %w", cfg.StaticDir, statErr)
 		}
 	}
-	var images handlers.ImageStore
+	var files handlers.FileStore
 	if cfg.S3.Bucket != "" {
-		images = storage.New(cfg.S3)
+		files = storage.New(cfg.S3)
 	}
 	service := services.New(repositories.New(db))
-	app := routes.New(service, pool.PingContext, routes.Options{StaticDir: cfg.StaticDir, Images: images})
+	app := routes.New(service, pool.PingContext, routes.Options{StaticDir: cfg.StaticDir, Files: files})
 	serverErrors := make(chan error, 1)
 	addr := fmt.Sprintf(":%d", cfg.Port)
 	go func() {

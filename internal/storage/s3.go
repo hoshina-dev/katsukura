@@ -40,7 +40,16 @@ func (s *Store) UploadImage(ctx context.Context, filename, contentType string, d
 	if !ok {
 		return "", fmt.Errorf("unsupported image type %s", contentType)
 	}
-	key := fmt.Sprintf("part-image/%s_%d_%s%s", safeName(filename), time.Now().UnixMilli(), uuid.NewString()[:8], ext)
+	return s.put(ctx, "part-image", filename, ext, contentType, data)
+}
+
+func (s *Store) UploadPDF(ctx context.Context, filename string, data []byte) (string, error) {
+	return s.put(ctx, "part-spec", filename, ".pdf", "application/pdf", data)
+}
+
+// put stores data under prefix/<name>_<ms>_<rand><ext> and returns its public URL.
+func (s *Store) put(ctx context.Context, prefix, filename, ext, contentType string, data []byte) (string, error) {
+	key := fmt.Sprintf("%s/%s_%d_%s%s", prefix, safeName(filename), time.Now().UnixMilli(), uuid.NewString()[:8], ext)
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(s.bucket),
 		Key:         aws.String(key),

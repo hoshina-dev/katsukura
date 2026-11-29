@@ -2,7 +2,7 @@ import { Badge, Grid, GridCol, Group, Skeleton, Stack, Text } from "@mantine/cor
 import { useEffect, useRef, useState } from "react";
 
 import { PageError } from "@/app/error";
-import { saveItem } from "@/app/actions";
+import { saveItem, setItemProject } from "@/app/actions";
 import { NotFound } from "@/app/not-found";
 import {
   type Installation,
@@ -20,6 +20,7 @@ import { DetailsEditor } from "./DetailsEditor";
 import { InstalledComponents } from "./InstalledComponents";
 import { IdTag, PageHeader } from "./PageHeader";
 import { PartGallery } from "./PartGallery";
+import { ProjectAssignment } from "./ProjectSelect";
 import { Section } from "./Section";
 import { TextLink } from "./TextLink";
 
@@ -84,10 +85,16 @@ function ItemBody({ item, part }: { item: ItemRecord; part: PartDetail }) {
     <Stack gap="lg">
       <PageHeader
         trail={[
-          { href: "/", label: "Units" },
+          { href: "/units", label: "Units" },
           { href: skuHref(part.sku), label: part.name },
         ]}
         title={serialLabel(item)}
+        actions={
+          <ProjectAssignment
+            value={item.project_id}
+            save={setItemProject.bind(null, item.id)}
+          />
+        }
         meta={
           <>
             <IdTag>{part.sku}</IdTag>

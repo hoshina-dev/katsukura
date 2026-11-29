@@ -6,6 +6,7 @@ import { BomGraphPage } from "@/components/backoffice/BomGraphPage";
 import { BomDetail, BomDirectory } from "@/components/backoffice/BomPage";
 import { Catalog } from "@/components/backoffice/CatalogResults";
 import { ItemDetail } from "@/components/backoffice/ItemDetail";
+import { ProjectsPage } from "@/components/backoffice/ProjectsPage";
 import { SkuDetail } from "@/components/backoffice/SkuDetail";
 import { usePathname, useSearchParams } from "@/libs/nav";
 import type { SearchParams } from "@/libs/inventory";
@@ -39,7 +40,9 @@ export function App() {
   const item = pathname.match(/^\/units\/([^/]+)\/items\/([^/]+)\/?$/);
   const unit = pathname.match(/^\/units\/([^/]+)\/?$/);
   const bom = pathname.match(/^\/bom\/([^/]+)\/?$/);
-  if (pathname === "/") page = <Catalog params={params} />;
+  if (pathname === "/") page = <ProjectsPage />;
+  else if (pathname === "/units" || pathname === "/units/")
+    page = <Catalog params={params} />;
   else if (pathname === "/bom" || pathname === "/bom/")
     page = <BomDirectory params={params} />;
   else if (pathname === "/bom/graph" || pathname === "/bom/graph/")

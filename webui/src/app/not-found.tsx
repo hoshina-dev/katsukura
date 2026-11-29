@@ -10,7 +10,7 @@ export function NotFound() {
         No unit or item lives at this address. It may have been deleted, or the
         SKU in the link is wrong.
       </Text>
-      <Button component={Link} href="/" variant="default" mt="xs">
+      <Button component={Link} href="/units" variant="default" mt="xs">
         Go to units
       </Button>
     </Stack>

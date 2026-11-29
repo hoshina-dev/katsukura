@@ -36,4 +36,9 @@ type Store interface {
 	Items(context.Context, models.Filter) (models.Page[models.InventoryItem], error)
 	Tree(context.Context, uuid.UUID, int) (*models.TreeNode, error)
 	Summary(context.Context) (models.Summary, error)
+	GetProject(context.Context, uuid.UUID) (*models.Project, error)
+	Projects(context.Context) ([]models.Project, error)
+	// ProjectCounts maps project id (uuid.Nil for General) to active part and item counts.
+	ProjectCounts(context.Context) (map[uuid.UUID][2]int64, error)
+	DeleteProject(context.Context, uuid.UUID) error
 }

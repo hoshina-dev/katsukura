@@ -15,7 +15,7 @@ import {
   IconSearch,
 } from "@tabler/icons-react";
 import { Link } from "@/libs/nav";
-import type { CatalogQuery } from "@/libs/inventory";
+import { type CatalogQuery, newUnitHref } from "@/libs/inventory";
 import { useEffect, useRef, useState } from "react";
 
 import { useSearchParamUpdate } from "./Pager";
@@ -95,7 +95,7 @@ export function CatalogToolbar({ query }: { query: CatalogQuery }) {
       />
       <Button
         component={Link}
-        href="/units/new"
+        href={newUnitHref(query.filters)}
         leftSection={<IconPlus size={16} />}
       >
         New unit

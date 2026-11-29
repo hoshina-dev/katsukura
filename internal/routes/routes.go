@@ -16,7 +16,7 @@ import (
 type Options struct {
 	// StaticDir serves the built backoffice. Empty keeps the API-only 404s.
 	StaticDir string
-	Images    handlers.ImageStore
+	Files     handlers.FileStore
 }
 
 func NewApp(api handlers.API, ready func(context.Context) error) *fiber.App {
@@ -24,8 +24,8 @@ func NewApp(api handlers.API, ready func(context.Context) error) *fiber.App {
 }
 
 func New(api handlers.API, ready func(context.Context) error, opts Options) *fiber.App {
-	// One cropped part image is at most 1 MB; allow multipart overhead.
-	app := fiber.New(fiber.Config{ErrorHandler: handlers.ErrorHandler, BodyLimit: 2 * 1024 * 1024})
+	// A specification PDF is at most 10 MB; allow multipart overhead.
+	app := fiber.New(fiber.Config{ErrorHandler: handlers.ErrorHandler, BodyLimit: 11 * 1024 * 1024})
 	app.Use(recover.New())
 	h := handlers.New(api)
 	app.Get("/healthz", func(c *fiber.Ctx) error { return c.JSON(fiber.Map{"status": "ok"}) })
@@ -42,7 +42,14 @@ func New(api handlers.API, ready func(context.Context) error, opts Options) *fib
 	v.Get("/bom/graph", h.BOMGraph)
 	v.Get("/metadata/schema", h.MetadataSchema)
 	v.Post("/metadata/validate", h.ValidateMetadata)
-	v.Post("/uploads", handlers.UploadImage(opts.Images))
+	v.Post("/uploads", handlers.UploadImage(opts.Files))
+	v.Post("/uploads/pdf", handlers.UploadPDF(opts.Files))
+	pr := v.Group("/projects")
+	pr.Get("/", h.ListProjects)
+	pr.Post("/", h.CreateProject)
+	pr.Get("/:id", h.Project)
+	pr.Patch("/:id", h.PatchProject)
+	pr.Delete("/:id", h.DeleteProject)
 	p := v.Group("/parts")
 	p.Get("/", h.ListParts)
 	p.Get("/filters", h.CatalogFacets)

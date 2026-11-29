@@ -22,6 +22,7 @@ import {
   type CatalogQuery,
   itemsLabel,
   LIST_PAGE_SIZE,
+  newUnitHref,
   parseBomCatalogQuery,
   type PartDetail,
   type SearchParams,
@@ -199,7 +200,7 @@ function BomList({
               <Text size="sm" c="dimmed">
                 A unit can get its first BOM when it has no components or inventory items.
               </Text>
-              <Button component={Link} href="/units/new" variant="default" size="sm">
+              <Button component={Link} href={newUnitHref(filters)} variant="default" size="sm">
                 New unit
               </Button>
             </>

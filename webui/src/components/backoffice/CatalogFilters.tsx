@@ -23,8 +23,10 @@ import { getCatalogFacets } from "@/libs/katsukuraApi";
 import { useRefreshToken, useRouter } from "@/libs/nav";
 
 import { useSearchParamUpdate } from "./Pager";
+import { useProjectNames } from "./ProjectSelect";
 
 const labels: Record<CatalogFilter, string> = {
+  project: "Project",
   unit_type: "Unit type",
   bom_editing: "BOM editing",
   category: "Category",
@@ -42,7 +44,12 @@ const fixedOptions: Partial<Record<CatalogFilter, Record<string, string>>> = {
   tracking: { serial: "Serial numbers", quantity: "Quantity only" },
 };
 
-function optionLabel(field: CatalogFilter, value: string) {
+function optionLabel(
+  field: CatalogFilter,
+  value: string,
+  projects: Record<string, string> = {},
+) {
+  if (field === "project") return projects[value] ?? "Unknown project";
   if (field === "country_of_origin") return getCountryName(value) ?? value;
   const options = fixedOptions[field];
   return options && Object.hasOwn(options, value) ? options[value] : value;
@@ -84,6 +91,7 @@ export function CatalogFiltersControl({
     return value ? [{ field, value }] : [];
   });
   const unitType = filters.unit_type ?? "all";
+  const projects = useProjectNames(token);
   const data = facets?.unitType === unitType ? facets.data : undefined;
 
   useEffect(() => {
@@ -131,7 +139,7 @@ export function CatalogFiltersControl({
             }}
             onRemove={() => setFilter(field, null)}
           >
-            {labels[field]} · {optionLabel(field, value)}
+            {labels[field]} · {optionLabel(field, value, projects)}
           </Pill>
         ))}
         {active.length > 1 && <ClearCatalogFiltersButton bom={bom} />}
@@ -142,7 +150,11 @@ export function CatalogFiltersControl({
             {catalogFilterKeys.map((field) => {
               if (field === "bom_editing" && !bom) return null;
               const fixed = fixedOptions[field];
-              const values = fixed ? Object.keys(fixed) : data?.[field as keyof CatalogFacets] ?? [];
+              const values = fixed
+                ? Object.keys(fixed)
+                : field === "project"
+                  ? Object.keys(projects)
+                  : data?.[field as keyof CatalogFacets] ?? [];
               const value = field === "unit_type" ? unitType : filters[field] ?? null;
               const options = value !== null && !values.includes(value)
                 ? [...values, value]
@@ -152,7 +164,7 @@ export function CatalogFiltersControl({
                   key={field}
                   label={labels[field]}
                   placeholder={options.length > 0 ? "Any" : data === undefined ? "Loading…" : "No options"}
-                  data={options.map((value) => ({ value, label: optionLabel(field, value) }))}
+                  data={options.map((value) => ({ value, label: optionLabel(field, value, projects) }))}
                   value={value}
                   searchable={!fixed}
                   clearable={field !== "unit_type"}

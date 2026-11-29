@@ -288,13 +288,15 @@ tr:hover .row-delete,
 }
 
 @media (max-width: 22em) {
-  .app-header-context {
-    display: none;
-  }
-
   .bom-editor-table {
     --bom-cell-padding: 5px;
     --bom-quantity-width: 64px;
     --bom-actions-width: 76px;
   }
+}
+
+.project-card-general {
+  background: var(--mantine-color-signal-0);
+  border-style: dashed;
+  color: var(--mantine-color-signal-8);
 }

@@ -39,6 +39,7 @@ func (r *Repository) Parts(ctx context.Context, f models.Filter) (models.Page[mo
 		q = q.Where("sku ILIKE @s OR name ILIKE @s OR description ILIKE @s", sql.Named("s", like(f.Search)))
 	}
 	q = applyCatalogFilters(q, f.Catalog)
+	q = projectScope(q, "parts", f.Project)
 	if err := q.Count(&v.Total).Error; err != nil {
 		return v, err
 	}

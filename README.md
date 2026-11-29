@@ -13,6 +13,9 @@ browsing lives in another frontend.
 Open **BOM** in the backoffice to browse and edit assemblies. Change **Unit type**
 under **Filters** to browse other units, or choose **Start a BOM** to find units
 that can get their first bill of materials.
+The home page, **Projects**, shows each project as a card, plus **General** for units and
+items without a project; a card opens the unit catalog (`/units`) filtered to it. Pick a
+unit's or item's project on its page.
 Open **Dependency graph** to explore how units connect across the catalog,
 including standalone and archived units.
 
@@ -34,8 +37,14 @@ uses port 5438 to avoid the usual local PostgreSQL port. `make build` produces
 
 ## Data rules
 
+- `projects`: name, optional description and image URL. Each part and each
+  inventory item has a nullable `project_id`; null is the General group. New
+  items take their part's project unless `project_id` is given. Deleting a
+  project moves its parts and items to General.
 - `parts`: one schema per unique SKU, with JSONB object metadata. When `sku` is
   omitted on create, the API generates `RF-` plus 8 random hex digits.
+  `specification_pdf_url` is the public URL of an optional specification PDF
+  uploaded through `/uploads/pdf`.
   `serial_aware` (default true) is set only on create: false means items of
   that SKU are stocked without serial numbers (nuts, bolts, and similar).
 - `part_components`: parent SKU, child SKU, named slot, and exact quantity.
@@ -123,6 +132,8 @@ psql "$DATA_SOURCE_NAME" -f sql_mock/900_rf_parts.sql
 psql "$DATA_SOURCE_NAME" -f sql_mock/901_rf_composites.sql
 # RF metadata filled to the fixed schema shape (needs 901 first)
 psql "$DATA_SOURCE_NAME" -f sql_mock/902_rf_metadata_defaults.sql
+# RF projects with part and item assignments (needs 901 first)
+psql "$DATA_SOURCE_NAME" -f sql_mock/903_rf_projects.sql
 
 # IKEA-style assemblies (legacy data set)
 psql "$DATA_SOURCE_NAME" -f sql_mock/ikea/900_schematics_inventory.sql
@@ -136,6 +147,8 @@ All endpoints use `/api/v1`. JSON field names use snake_case. Lists return
 
 | Resource | Operations |
 |---|---|
+| `/projects` | List every project with `part_count` and `item_count`, plus `general` counts for rows without a project; create `{name, description?, image_url?}` |
+| `/projects/:id` | Read, PATCH `name`, `description`, `image_url`, or DELETE (its parts and items move to General) |
 | `/parts` | List/search/paginate and create SKU schemas; `has_bom=true` lists only assemblies; each listed part has `stock` (`total`, `in_use`, `available` item counts) and prices; create accepts `serial_aware` (bool, default true) |
 | `/parts/:id` | Read with BOM, `stock`, and prices; edit, archive, restore |
 | `/parts/:id/components` | List and add BOM requirements |
@@ -151,6 +164,7 @@ All endpoints use `/api/v1`. JSON field names use snake_case. Lists return
 | `/metadata/schema` | GET the metadata JSON Schema |
 | `/metadata/validate` | POST metadata; returns it with defaults filled in, as a create would store it, or 400 |
 | `/uploads` | POST one multipart `file` (JPEG, PNG, or WebP, at most 1 MB); returns `{url}` when object storage is configured |
+| `/uploads/pdf` | POST one multipart PDF `file` (at most 10 MB) for a unit's `specification_pdf_url`; returns `{url}` when object storage is configured |
 
 Parts carry three price fields as decimal strings (`"12.50"`), never floats:
 `composite_price` (resolved from the bill of materials for assemblies; stored only
@@ -161,7 +175,9 @@ on create to store `0.00`, and PATCH it to null to reset to `0.00`. Setting a
 non-zero `composite_price` on a part that has a BOM returns 400. Adding a BOM row
 resets the parent's stored composite price to `0`.
 
-Lists accept `search`, `limit`, `offset`, and `include_archived`; inventory also accepts
+Lists accept `search`, `limit`, `offset`, `include_archived`, and `project` (a
+project id, or `none` for General); parts and items accept `project_id` on create
+and PATCH. Inventory also accepts
 `part_id` and `available=true` (not installed anywhere; this is public stock).
 Parts accept `sort` values `newest` (default), `name`, `price` (effective unit
 price), `items`, `in_use_items`, `available_items`, `utilisation`, `slots`, and
@@ -191,7 +207,7 @@ The server reads `.env` if present. Environment variables take precedence.
 | `S3_PUBLIC_URL` | empty; falls back to `S3_ENDPOINT` |
 | `S3_ACCESS_KEY` | empty |
 | `S3_SECRET_KEY` | empty |
-| `S3_BUCKET_NAME` | empty; image upload stays disabled until this is set, along with the endpoint and keys |
+| `S3_BUCKET_NAME` | empty; image and PDF upload stay disabled until this is set, along with the endpoint and keys |
 | `S3_REGION` | `auto` when a bucket is set |
 
 ## Verify

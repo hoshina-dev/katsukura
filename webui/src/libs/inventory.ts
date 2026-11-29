@@ -22,6 +22,10 @@ export type Part = {
   effective_unit_price: Money;
   archived_at: string | null;
   serial_aware: boolean;
+  // Null is the General group
+  project_id: string | null;
+  // Public URL of the uploaded specification PDF
+  specification_pdf_url: string | null;
   // Filled on part lists and details
   stock?: Stock;
   component_count?: number;
@@ -65,6 +69,7 @@ export type Item = {
   id: string;
   part_id: string;
   serial_number: string | null;
+  project_id: string | null;
   metadata: Metadata;
   archived_at: string | null;
   part?: Part;
@@ -89,6 +94,38 @@ export type ItemDetail = Item & {
   // Removed installations, newest first
   history: Installation[];
 };
+
+export type Project = {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  // Active parts and items
+  part_count: number;
+  item_count: number;
+};
+
+export type ProjectList = {
+  data: Project[];
+  general: Pick<Project, "part_count" | "item_count">;
+};
+
+// Catalog filter value for parts without a project
+export const GENERAL_PROJECT = "none";
+
+export const UNITS_HREF = "/units";
+
+// New unit form, with the catalog's project filter filled in
+export function newUnitHref(filters?: CatalogFilters) {
+  const project = filters?.project;
+  return project && project !== GENERAL_PROJECT
+    ? `${UNITS_HREF}/new?project=${encodeURIComponent(project)}`
+    : `${UNITS_HREF}/new`;
+}
+
+export function projectHref(projectId: string) {
+  return `${UNITS_HREF}?project=${encodeURIComponent(projectId)}`;
+}
 
 export type List<T> = {
   data: T[];
@@ -122,6 +159,7 @@ export const catalogSortDefaults = {
 export type CatalogSort = keyof typeof catalogSortDefaults;
 export type CatalogOrder = "asc" | "desc";
 export const catalogFilterKeys = [
+  "project",
   "unit_type",
   "bom_editing",
   "stock",
@@ -134,7 +172,7 @@ export const catalogFilterKeys = [
 export type CatalogFilter = (typeof catalogFilterKeys)[number];
 export type CatalogFilters = Partial<Record<CatalogFilter, string>>;
 export type CatalogFacets = Record<
-  Exclude<CatalogFilter, "unit_type" | "bom_editing" | "stock" | "tracking">,
+  Exclude<CatalogFilter, "project" | "unit_type" | "bom_editing" | "stock" | "tracking">,
   string[]
 >;
 
@@ -214,6 +252,7 @@ export function parseCatalogView(params: SearchParams): CatalogView {
 // Part image uploads; the server action checks these again
 export const MAX_IMAGE_BYTES = 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 export function imageUrls(metadata: Metadata) {
   return (metadata.image_urls ?? []).filter(

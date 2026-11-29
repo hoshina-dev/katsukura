@@ -19,7 +19,7 @@ import {
 } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { IconPlus, IconSearch, IconTrash } from "@tabler/icons-react";
-import { useRouter } from "@/libs/nav";
+import { useRefreshToken, useRouter } from "@/libs/nav";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { addItems, deleteItems } from "@/app/actions";
@@ -31,6 +31,7 @@ import {
   ITEMS_PAGE_SIZE,
   ITEMS_SEARCH_PARAM,
   type PartComponent,
+  projectHref,
   serialLabel,
   itemsLabel,
 } from "@/libs/inventory";
@@ -38,6 +39,7 @@ import {
 import { AddItemsModal } from "./AddItemsModal";
 import { ConfirmModal } from "./ConfirmModal";
 import { Pager, useSearchParamUpdate } from "./Pager";
+import { useProjectNames } from "./ProjectSelect";
 import { EmptyNote, Section } from "./Section";
 import { TextLink } from "./TextLink";
 
@@ -65,6 +67,7 @@ export function InventoryInstances({
   serialAware = true,
 }: InventoryInstancesProps) {
   const router = useRouter();
+  const projects = useProjectNames(useRefreshToken());
   const { update } = useSearchParamUpdate();
   const [query, setQuery] = useState(search);
   const [debounced] = useDebouncedValue(query.trim(), 300);
@@ -237,6 +240,7 @@ export function InventoryInstances({
                   </TableTh>
                   <TableTh>Serial number</TableTh>
                   <TableTh>Installed in</TableTh>
+                  <TableTh>Project</TableTh>
                 </TableTr>
               </TableThead>
               <TableTbody>
@@ -260,6 +264,9 @@ export function InventoryInstances({
                     </TableTd>
                     <TableTd>
                       <InstalledIn item={item} />
+                    </TableTd>
+                    <TableTd>
+                      <ItemProject projectId={item.project_id} names={projects} />
                     </TableTd>
                   </TableTr>
                 ))}
@@ -345,6 +352,27 @@ function InstalledIn({ item }: { item: Item }) {
           {parent.serial_number}
         </Text>
       )}
+    </TextLink>
+  );
+}
+
+function ItemProject({
+  projectId,
+  names,
+}: {
+  projectId: string | null;
+  names: Record<string, string>;
+}) {
+  if (!projectId) {
+    return (
+      <Text size="sm" c="dimmed">
+        General
+      </Text>
+    );
+  }
+  return (
+    <TextLink href={projectHref(projectId)}>
+      {names[projectId] ?? "Loading…"}
     </TextLink>
   );
 }

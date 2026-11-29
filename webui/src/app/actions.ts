@@ -3,6 +3,7 @@ import {
   IMAGE_TYPES,
   LIST_PAGE_SIZE,
   MAX_IMAGE_BYTES,
+  MAX_PDF_BYTES,
   type Metadata,
   skuHref,
 } from "@/libs/inventory";
@@ -110,6 +111,31 @@ export async function uploadPartImage(
   }
 }
 
+// One specification PDF per call; the API checks type and size again
+export async function uploadSpecificationPdf(
+  form: FormData,
+): Promise<{ url?: string; error?: string }> {
+  const file = form.get("file");
+  if (!(file instanceof File)) return { error: "No file was received" };
+  if (file.type !== "application/pdf") return { error: `${file.name} is not a PDF` };
+  if (file.size > MAX_PDF_BYTES) return { error: `${file.name} is larger than 10 MB` };
+  try {
+    const response = await fetch("/api/v1/uploads/pdf", { method: "POST", body: form });
+    const body = await response.json().catch(() => undefined);
+    if (!response.ok) {
+      return { error: body?.error?.message || `${file.name} could not be uploaded to storage` };
+    }
+    return { url: body.url };
+  } catch (error) {
+    console.error("specification upload failed", error);
+    return { error: `${file.name} could not be uploaded to storage` };
+  }
+}
+
+export async function setPartSpecification(partId: string, url: string | null) {
+  return mutate(() => updatePart(partId, { specification_pdf_url: url }));
+}
+
 // Returns errors, or opens the new part's page on success
 export async function addPart(part: NewPart): Promise<SubmitResult> {
   let sku: string;
@@ -175,6 +201,14 @@ export async function savePart(
       ...prices,
     }),
   );
+}
+
+export async function setPartProject(partId: string, projectId: string | null) {
+  return mutate(() => updatePart(partId, { project_id: projectId }));
+}
+
+export async function setItemProject(itemId: string, projectId: string | null) {
+  return mutate(() => updateItem(itemId, { project_id: projectId }));
 }
 
 export async function addItems(

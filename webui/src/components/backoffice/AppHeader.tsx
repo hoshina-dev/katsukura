@@ -3,27 +3,28 @@ import { Link, usePathname } from "@/libs/nav";
 
 export function AppHeader() {
   const pathname = usePathname();
+  const unitsIndex = pathname === "/units" || pathname === "/units/";
   const bomIndex = pathname === "/bom" || pathname === "/bom/";
 
   return (
     <Box component="header" className="app-header">
       <Group h={48} px="md" maw={1280} mx="auto" wrap="nowrap">
-        <Link href="/" style={{ textDecoration: "none" }}>
-          <Group gap={8} wrap="nowrap">
-            <Text c="#14211e" fw={600} size="sm">
-              Inventory Manage
-            </Text>
-            <Text className="app-header-context" c="signal.8" size="sm" fw={500}>
-              Backoffice
-            </Text>
-          </Group>
-        </Link>
+        <Text c="#14211e" fw={600} size="sm" style={{ whiteSpace: "nowrap" }}>
+          Inventory Manage Backoffice
+        </Text>
         <Group component="nav" aria-label="Backoffice" gap={4} wrap="nowrap">
           <Link
             className="app-nav-link"
             href="/"
+            aria-current={pathname === "/" ? "page" : undefined}
+          >
+            Projects
+          </Link>
+          <Link
+            className="app-nav-link"
+            href="/units"
             aria-current={
-              pathname === "/"
+              unitsIndex
                 ? "page"
                 : pathname.startsWith("/units/")
                   ? "location"

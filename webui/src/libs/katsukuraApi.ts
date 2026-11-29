@@ -16,6 +16,8 @@ import {
   type Part,
   type PartComponent,
   type PartDetail,
+  type Project,
+  type ProjectList,
 } from "./inventory";
 
 const API_URL = "/api/v1";
@@ -83,6 +85,8 @@ function qs(params: Record<string, string | number | undefined>) {
 export type NewPart = Pick<Part, "name" | "description" | "metadata"> & {
   sku?: string;
   serial_aware?: boolean;
+  project_id?: string | null;
+  specification_pdf_url?: string | null;
   composite_price?: string;
   unit_price?: string | null;
 };
@@ -93,7 +97,7 @@ export function createPart(part: NewPart) {
 
 export function updatePart(
   id: string,
-  patch: Partial<Pick<Part, "name" | "description" | "metadata">> & {
+  patch: Partial<Pick<Part, "name" | "description" | "metadata" | "project_id" | "specification_pdf_url">> & {
     // null clears / resets: composite_price -> 0.00, unit_price -> no override
     composite_price?: string | null;
     unit_price?: string | null;
@@ -188,7 +192,10 @@ export function getItem(id: string) {
   return get<ItemDetail>(`/inventory/${id}`);
 }
 
-export function updateItem(id: string, patch: Partial<Pick<Item, "metadata">>) {
+export function updateItem(
+  id: string,
+  patch: Partial<Pick<Item, "metadata" | "project_id">>,
+) {
   return send<Item>("PATCH", `/inventory/${id}`, patch);
 }
 
@@ -279,4 +286,25 @@ export async function getCatalog(
     })}`,
   );
   return { entries: list.data.map(toEntry), total: list.total };
+}
+
+// Projects
+
+export type NewProject = Pick<Project, "name" | "description" | "image_url">;
+
+export function listProjects() {
+  return get<ProjectList>("/projects");
+}
+
+export function createProject(project: NewProject) {
+  return send<Project>("POST", "/projects", project);
+}
+
+export function updateProject(id: string, patch: Partial<NewProject>) {
+  return send<Project>("PATCH", `/projects/${id}`, patch);
+}
+
+// Its parts and items move to General
+export function deleteProject(id: string) {
+  return send<unknown>("DELETE", `/projects/${id}`);
 }

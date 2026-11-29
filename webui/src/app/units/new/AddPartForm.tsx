@@ -21,7 +21,11 @@ import {
   MetadataImages,
   useMetadataForm,
 } from "@/components/backoffice/Metadata";
+import { ProjectSelect } from "@/components/backoffice/ProjectSelect";
 import { Section } from "@/components/backoffice/Section";
+import { SpecificationPdfField } from "@/components/backoffice/SpecificationPdf";
+import { GENERAL_PROJECT } from "@/libs/inventory";
+import { useSearchParams } from "@/libs/nav";
 import { useUnsavedChanges } from "@/components/backoffice/useUnsavedChanges";
 
 function moneyInput(value: string | number): string {
@@ -35,12 +39,20 @@ export function AddPartForm() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [serialAware, setSerialAware] = useState(true);
+  // From the catalog's project filter, via New unit
+  const linkedProject = useSearchParams().get("project");
+  const initialProject =
+    linkedProject && linkedProject !== GENERAL_PROJECT ? linkedProject : null;
+  const [projectId, setProjectId] = useState(initialProject);
+  const [specification, setSpecification] = useState<string | null>(null);
   const [composite, setComposite] = useState<string | number>("0.00");
   const [unit, setUnit] = useState<string | number>("");
   // The success redirect is a router navigation, which this doesn't guard
   useUnsavedChanges(
     name.trim() !== "" ||
       description.trim() !== "" ||
+      projectId !== initialProject ||
+      specification !== null ||
       !serialAware ||
       moneyInput(composite) !== "0.00" ||
       moneyInput(unit) !== "" ||
@@ -64,6 +76,8 @@ export function AddPartForm() {
         description: description.trim() || null,
         metadata: parsed.metadata,
         serial_aware: serialAware,
+        project_id: projectId,
+        specification_pdf_url: specification,
         composite_price: moneyInput(composite) || "0.00",
         unit_price: moneyInput(unit) === "" ? null : moneyInput(unit),
       });
@@ -103,6 +117,11 @@ export function AddPartForm() {
                 onChange={(event) => setDescription(event.currentTarget.value)}
                 autosize
                 minRows={2}
+              />
+              <ProjectSelect
+                description="Leave empty to keep the unit in General. New items join the unit's project."
+                value={projectId}
+                onChange={setProjectId}
               />
               <Checkbox
                 label="Track serial numbers"
@@ -157,12 +176,17 @@ export function AddPartForm() {
           </Stack>
         </GridCol>
         <GridCol span={{ base: 12, lg: 4 }} order={{ base: -1, lg: 0 }}>
-          <Section title="Images">
-            <MetadataImages
-              form={metadataForm}
-              error={fieldErrors.image_urls}
-            />
-          </Section>
+          <Stack gap="md">
+            <Section title="Images">
+              <MetadataImages
+                form={metadataForm}
+                error={fieldErrors.image_urls}
+              />
+            </Section>
+            <Section title="Specification">
+              <SpecificationPdfField value={specification} onChange={setSpecification} />
+            </Section>
+          </Stack>
         </GridCol>
       </Grid>
     </form>

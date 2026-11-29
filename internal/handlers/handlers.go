@@ -38,6 +38,11 @@ type API interface {
 	UpdateItem(context.Context, uuid.UUID, map[string]any) (*models.InventoryItem, error)
 	UpdateComponent(context.Context, uuid.UUID, uuid.UUID, map[string]any) (*models.PartComponent, error)
 	Tree(context.Context, uuid.UUID, int) (*models.TreeNode, error)
+	Projects(context.Context) (models.ProjectList, error)
+	Project(context.Context, uuid.UUID) (*models.Project, error)
+	CreateProject(context.Context, *models.Project) error
+	UpdateProject(context.Context, uuid.UUID, map[string]any) (*models.Project, error)
+	DeleteProject(context.Context, uuid.UUID) error
 }
 type Handler struct{ api API }
 
@@ -129,6 +134,11 @@ func filter(c *fiber.Ctx) (f models.Filter, e error) {
 			return f, apperrors.Invalid("Invalid part_id")
 		}
 		f.PartID = &v
+	}
+	if f.Project = c.Query("project"); f.Project != "" && f.Project != models.ProjectNone {
+		if _, e := uuid.Parse(f.Project); e != nil {
+			return f, apperrors.Invalid("project must be a project id or none")
+		}
 	}
 	return f, nil
 }
@@ -289,14 +299,14 @@ func (h *Handler) ValidateMetadata(c *fiber.Ctx) error {
 }
 func (h *Handler) CreatePart(c *fiber.Ctx) error {
 	v := new(models.Part)
-	if e := body(c, v, "sku", "name", "description", "metadata", "serial_aware", "composite_price", "unit_price"); e != nil {
+	if e := body(c, v, "sku", "name", "description", "metadata", "serial_aware", "composite_price", "unit_price", "project_id", "specification_pdf_url"); e != nil {
 		return e
 	}
 	return reply(c, 201, v, h.api.CreatePart(c.UserContext(), v))
 }
 func (h *Handler) CreateItem(c *fiber.Ctx) error {
 	v := new(models.InventoryItem)
-	if e := body(c, v, "part_id", "serial_number", "metadata"); e != nil {
+	if e := body(c, v, "part_id", "serial_number", "metadata", "project_id"); e != nil {
 		return e
 	}
 	return reply(c, 201, v, h.api.CreateItem(c.UserContext(), v))
@@ -442,4 +452,43 @@ func (h *Handler) Tree(c *fiber.Ctx) error {
 	}
 	v, e := h.api.Tree(c.UserContext(), i, d)
 	return reply(c, 200, v, e)
+}
+
+func (h *Handler) ListProjects(c *fiber.Ctx) error {
+	v, e := h.api.Projects(c.UserContext())
+	return reply(c, 200, v, e)
+}
+func (h *Handler) Project(c *fiber.Ctx) error {
+	i, e := id(c, "id")
+	if e != nil {
+		return e
+	}
+	v, e := h.api.Project(c.UserContext(), i)
+	return reply(c, 200, v, e)
+}
+func (h *Handler) CreateProject(c *fiber.Ctx) error {
+	v := new(models.Project)
+	if e := body(c, v, "name", "description", "image_url"); e != nil {
+		return e
+	}
+	return reply(c, 201, v, h.api.CreateProject(c.UserContext(), v))
+}
+func (h *Handler) PatchProject(c *fiber.Ctx) error {
+	i, e := id(c, "id")
+	if e != nil {
+		return e
+	}
+	var p map[string]any
+	if e := object(c, &p); e != nil {
+		return e
+	}
+	v, e := h.api.UpdateProject(c.UserContext(), i, p)
+	return reply(c, 200, v, e)
+}
+func (h *Handler) DeleteProject(c *fiber.Ctx) error {
+	i, e := id(c, "id")
+	if e != nil {
+		return e
+	}
+	return done(c, h.api.DeleteProject(c.UserContext(), i))
 }

@@ -2,7 +2,7 @@ import { Button, Grid, GridCol, Skeleton, Stack, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
 import { PageError } from "@/app/error";
-import { savePart } from "@/app/actions";
+import { savePart, setPartProject, setPartSpecification } from "@/app/actions";
 import { NotFound } from "@/app/not-found";
 import {
   bomHref,
@@ -27,7 +27,9 @@ import { DetailsEditor } from "./DetailsEditor";
 import { InventoryInstances } from "./InventoryInstances";
 import { IdTag, PageHeader } from "./PageHeader";
 import { PartGallery } from "./PartGallery";
+import { ProjectAssignment } from "./ProjectSelect";
 import { Section } from "./Section";
+import { SpecificationPdf } from "./SpecificationPdf";
 import { StockCounts } from "./StockCounts";
 import { TextLink } from "./TextLink";
 
@@ -127,12 +129,18 @@ function SkuBody({ part, items, page, search }: Loaded) {
   return (
     <Stack gap="lg">
       <PageHeader
-        trail={[{ href: "/", label: "Units" }]}
+        trail={[{ href: "/units", label: "Units" }]}
         title={part.name}
         actions={
-          <Button component={Link} href={bomHref(part.id)} variant="default">
-            Open BOM
-          </Button>
+          <>
+            <ProjectAssignment
+              value={part.project_id}
+              save={setPartProject.bind(null, part.id)}
+            />
+            <Button component={Link} href={bomHref(part.id)} variant="default">
+              Open BOM
+            </Button>
+          </>
         }
         meta={
           <>
@@ -159,6 +167,10 @@ function SkuBody({ part, items, page, search }: Loaded) {
                 editableComposite: part.components.length === 0,
               }}
               save={savePart.bind(null, part.id)}
+            />
+            <SpecificationPdf
+              value={part.specification_pdf_url}
+              save={setPartSpecification.bind(null, part.id)}
             />
           </Stack>
         </GridCol>

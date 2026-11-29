@@ -183,6 +183,9 @@ type Part struct {
 	// Whether items of this SKU get serial numbers. Pointer so an omitted
 	// create field does not become false under GORM's zero-value write.
 	SerialAware *bool `json:"serial_aware"`
+	// Null is the General group
+	ProjectID           *uuid.UUID `json:"project_id"`
+	SpecificationPDFURL *string    `json:"specification_pdf_url" gorm:"column:specification_pdf_url"`
 	// Stored leaf price (0 for assemblies); overwritten with the resolved
 	// part_composite_price() value on read responses.
 	CompositePrice Money `json:"composite_price" gorm:"type:numeric(14,2);not null;default:0"`
@@ -206,6 +209,26 @@ type Stock struct {
 	InUse int64 `json:"in_use"`
 	// Not installed anywhere
 	Available int64 `json:"available"`
+}
+type Project struct {
+	ID          uuid.UUID `json:"id" gorm:"type:uuid;primaryKey"`
+	Name        string    `json:"name"`
+	Description *string   `json:"description"`
+	ImageURL    *string   `json:"image_url"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	// Active parts and items; filled on reads
+	PartCount int64 `json:"part_count" gorm:"-"`
+	ItemCount int64 `json:"item_count" gorm:"-"`
+}
+
+// ProjectList is every project plus the counts of the General group.
+type ProjectList struct {
+	Data    []Project `json:"data"`
+	General struct {
+		PartCount int64 `json:"part_count"`
+		ItemCount int64 `json:"item_count"`
+	} `json:"general"`
 }
 type PartComponent struct {
 	ID               uuid.UUID `json:"id" gorm:"type:uuid;primaryKey"`
@@ -239,6 +262,7 @@ type InventoryItem struct {
 	ID           uuid.UUID  `json:"id" gorm:"type:uuid;primaryKey"`
 	PartID       uuid.UUID  `json:"part_id"`
 	SerialNumber *string    `json:"serial_number"`
+	ProjectID    *uuid.UUID `json:"project_id"`
 	Metadata     JSONMap    `json:"metadata" gorm:"type:jsonb"`
 	ArchivedAt   *time.Time `json:"archived_at"`
 	CreatedAt    time.Time  `json:"created_at"`
@@ -275,8 +299,10 @@ type TreeNode struct {
 	Truncated bool          `json:"truncated,omitempty"`
 }
 type Filter struct {
-	Search          string
-	PartID          *uuid.UUID
+	Search string
+	PartID *uuid.UUID
+	// ProjectNone (General), a project id, or empty for all
+	Project         string
 	IncludeArchived bool
 	HasBOM          bool
 	Catalog         CatalogFilters
@@ -292,6 +318,10 @@ type CatalogFilters struct {
 	Stock, Tracking                                           string
 	UnitType, BOMEditing                                      string
 }
+
+// ProjectNone filters for parts or items without a project.
+const ProjectNone = "none"
+
 type CatalogFacets map[string][]string
 type Page[T any] struct {
 	Data   []T   `json:"data"`

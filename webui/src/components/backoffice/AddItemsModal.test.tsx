@@ -22,6 +22,8 @@ const slot = (available: number): PartComponent => ({
     effective_unit_price: "0.00",
     archived_at: null,
     serial_aware: true,
+    project_id: null,
+    specification_pdf_url: null,
     stock: { total: available, in_use: 0, available },
   },
 });

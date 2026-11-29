@@ -146,6 +146,7 @@ func (r *Repository) Items(ctx context.Context, f models.Filter) (models.Page[mo
 		q = q.Where("inventory_items.serial_number ILIKE @s OR parts.sku ILIKE @s OR parts.name ILIKE @s", sql.Named("s", like(f.Search)))
 	}
 	q = applyCatalogFilters(q, f.Catalog)
+	q = projectScope(q, "inventory_items", f.Project)
 	if e := q.Count(&v.Total).Error; e != nil {
 		return v, e
 	}

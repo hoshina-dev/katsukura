@@ -258,6 +258,7 @@ func (s *Service) CreatePart(ctx context.Context, p *models.Part) error {
 	}
 	p.Name = strings.TrimSpace(p.Name)
 	p.Description = trimNullable(p.Description)
+	p.SpecificationPDFURL = trimNullable(p.SpecificationPDFURL)
 	p.ID = uuid.New()
 	p.ArchivedAt = nil
 	if p.SerialAware == nil {
@@ -291,6 +292,9 @@ func (s *Service) CreatePart(ctx context.Context, p *models.Part) error {
 		return e
 	}
 	return s.write(ctx, func(r Store) error {
+		if e := projectExists(ctx, r, p.ProjectID); e != nil {
+			return e
+		}
 		if e := r.Create(ctx, p); e != nil {
 			return e
 		}
@@ -323,6 +327,11 @@ func (s *Service) CreateItem(ctx context.Context, i *models.InventoryItem) error
 				return apperrors.Invalid("serial_number is not allowed for parts that do not track serial numbers")
 			}
 		}
+		if i.ProjectID == nil {
+			i.ProjectID = p.ProjectID
+		} else if e := projectExists(ctx, r, i.ProjectID); e != nil {
+			return e
+		}
 		return build(ctx, r, i.PartID, []*models.InventoryItem{i})
 	})
 }
@@ -352,7 +361,7 @@ func (s *Service) CreateItems(ctx context.Context, partID uuid.UUID, count int, 
 			}
 		}
 		for i := range items {
-			item := &models.InventoryItem{ID: uuid.New(), PartID: partID, Metadata: p.Metadata}
+			item := &models.InventoryItem{ID: uuid.New(), PartID: partID, ProjectID: p.ProjectID, Metadata: p.Metadata}
 			if aware {
 				serial := newSerialNumber()
 				if i < len(serials) && strings.TrimSpace(serials[i]) != "" {
@@ -576,11 +585,14 @@ func (s *Service) ArchiveItem(ctx context.Context, id uuid.UUID) error {
 	})
 }
 func (s *Service) UpdatePart(ctx context.Context, id uuid.UUID, p map[string]any) (v *models.Part, e error) {
-	if e = validatePatch(p, "sku name description metadata archived_at composite_price unit_price"); e != nil {
+	if e = validatePatch(p, "sku name description metadata archived_at composite_price unit_price project_id specification_pdf_url"); e != nil {
 		return
 	}
 	e = s.write(ctx, func(r Store) error {
 		if _, e := r.GetPart(ctx, id); e != nil {
+			return e
+		}
+		if e := patchedProjectExists(ctx, r, p); e != nil {
 			return e
 		}
 		if raw, ok := p["composite_price"]; ok {
@@ -612,12 +624,15 @@ func (s *Service) UpdatePart(ctx context.Context, id uuid.UUID, p map[string]any
 	return
 }
 func (s *Service) UpdateItem(ctx context.Context, id uuid.UUID, p map[string]any) (v *models.InventoryItem, e error) {
-	if e = validatePatch(p, "metadata archived_at"); e != nil {
+	if e = validatePatch(p, "metadata archived_at project_id"); e != nil {
 		return
 	}
 	e = s.write(ctx, func(r Store) error {
 		i, e := r.GetItem(ctx, id)
 		if e != nil {
+			return e
+		}
+		if e := patchedProjectExists(ctx, r, p); e != nil {
 			return e
 		}
 		// A deleted composite gave its components back, so it stays deleted
@@ -724,7 +739,17 @@ func validatePatch(p map[string]any, allowed string) error {
 				return apperrors.Invalid("unit_price must be a non-negative amount with at most two decimal places, at most " + string(models.MaxStoredMoney))
 			}
 			p[k] = m
-		case "description", "serial_number":
+		case "project_id":
+			if v == nil {
+				continue
+			}
+			t, _ := v.(string)
+			pid, err := uuid.Parse(t)
+			if err != nil {
+				return apperrors.Invalid("project_id must be a project id or null")
+			}
+			p[k] = pid
+		case "description", "serial_number", "image_url", "specification_pdf_url":
 			if v == nil {
 				continue
 			}
