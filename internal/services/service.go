@@ -258,7 +258,11 @@ func (s *Service) CreatePart(ctx context.Context, p *models.Part) error {
 	}
 	p.Name = strings.TrimSpace(p.Name)
 	p.Description = trimNullable(p.Description)
-	p.SpecificationPDFURL = trimNullable(p.SpecificationPDFURL)
+	urls, err := normalizeSpecificationPDFs(p.SpecificationPDFURLs)
+	if err != nil {
+		return err
+	}
+	p.SpecificationPDFURLs = urls
 	p.ID = uuid.New()
 	p.ArchivedAt = nil
 	if p.SerialAware == nil {
@@ -585,7 +589,7 @@ func (s *Service) ArchiveItem(ctx context.Context, id uuid.UUID) error {
 	})
 }
 func (s *Service) UpdatePart(ctx context.Context, id uuid.UUID, p map[string]any) (v *models.Part, e error) {
-	if e = validatePatch(p, "sku name description metadata archived_at composite_price unit_price project_id specification_pdf_url"); e != nil {
+	if e = validatePatch(p, "sku name description metadata archived_at composite_price unit_price project_id specification_pdf_urls"); e != nil {
 		return
 	}
 	e = s.write(ctx, func(r Store) error {
@@ -749,7 +753,7 @@ func validatePatch(p map[string]any, allowed string) error {
 				return apperrors.Invalid("project_id must be a project id or null")
 			}
 			p[k] = pid
-		case "description", "serial_number", "image_url", "specification_pdf_url":
+		case "description", "serial_number", "image_url":
 			if v == nil {
 				continue
 			}
@@ -761,6 +765,32 @@ func validatePatch(p map[string]any, allowed string) error {
 				p[k] = nil
 			} else {
 				p[k] = t
+			}
+		case "specification_pdf_urls":
+			if v == nil {
+				p[k] = nil
+				continue
+			}
+			raw, ok := v.([]any)
+			if !ok {
+				return apperrors.Invalid("specification_pdf_urls must be an array of strings or null")
+			}
+			urls := make([]string, len(raw))
+			for i, item := range raw {
+				t, ok := item.(string)
+				if !ok {
+					return apperrors.Invalid("specification_pdf_urls must be an array of strings or null")
+				}
+				urls[i] = t
+			}
+			normalized, err := normalizeSpecificationPDFs(urls)
+			if err != nil {
+				return err
+			}
+			if normalized == nil {
+				p[k] = nil
+			} else {
+				p[k] = normalized
 			}
 		default:
 			t, ok := v.(string)
@@ -822,4 +852,24 @@ func trimNullable(p *string) *string {
 		return nil
 	}
 	return &s
+}
+
+// normalizeSpecificationPDFs trims each URL, rejects blanks and more than
+// MaxSpecificationPDFs entries, and stores an empty list as null.
+func normalizeSpecificationPDFs(urls []string) (models.StringSlice, error) {
+	if len(urls) == 0 {
+		return nil, nil
+	}
+	if len(urls) > models.MaxSpecificationPDFs {
+		return nil, apperrors.Invalid(fmt.Sprintf("specification_pdf_urls may have at most %d URLs", models.MaxSpecificationPDFs))
+	}
+	out := make(models.StringSlice, 0, len(urls))
+	for _, u := range urls {
+		u = strings.TrimSpace(u)
+		if u == "" {
+			return nil, apperrors.Invalid("specification_pdf_urls entries must be nonempty strings")
+		}
+		out = append(out, u)
+	}
+	return out, nil
 }

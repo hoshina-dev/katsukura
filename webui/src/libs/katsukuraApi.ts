@@ -86,7 +86,7 @@ export type NewPart = Pick<Part, "name" | "description" | "metadata"> & {
   sku?: string;
   serial_aware?: boolean;
   project_id?: string | null;
-  specification_pdf_url?: string | null;
+  specification_pdf_urls?: string[] | null;
   composite_price?: string;
   unit_price?: string | null;
 };
@@ -97,7 +97,7 @@ export function createPart(part: NewPart) {
 
 export function updatePart(
   id: string,
-  patch: Partial<Pick<Part, "name" | "description" | "metadata" | "project_id" | "specification_pdf_url">> & {
+  patch: Partial<Pick<Part, "name" | "description" | "metadata" | "project_id" | "specification_pdf_urls">> & {
     // null clears / resets: composite_price -> 0.00, unit_price -> no override
     composite_price?: string | null;
     unit_price?: string | null;

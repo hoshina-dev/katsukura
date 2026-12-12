@@ -5,10 +5,12 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
-	"github.com/google/uuid"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Money is a non-negative amount with at most two decimal places, sent in JSON
@@ -174,6 +176,56 @@ func (m *JSONMap) Scan(v any) error {
 	return nil
 }
 
+// MaxSpecificationPDFs is how many specification PDF URLs one part may hold.
+const MaxSpecificationPDFs = 10
+
+// StringSlice is a PostgreSQL text[] value, JSON-encoded as an array or null.
+// Values are scanned and written through pgtype.FlatArray.
+type StringSlice []string
+
+func (s StringSlice) Value() (driver.Value, error) {
+	if s == nil {
+		return nil, nil
+	}
+	buf, err := pgtype.NewMap().Encode(pgtype.TextArrayOID, pgtype.TextFormatCode, pgtype.FlatArray[string](s), nil)
+	if err != nil {
+		return nil, err
+	}
+	if buf == nil {
+		return nil, nil
+	}
+	return string(buf), nil
+}
+
+func (s *StringSlice) Scan(v any) error {
+	if s == nil {
+		return fmt.Errorf("nil StringSlice")
+	}
+	if v == nil {
+		*s = nil
+		return nil
+	}
+	var src []byte
+	switch x := v.(type) {
+	case []byte:
+		src = x
+	case string:
+		src = []byte(x)
+	default:
+		return fmt.Errorf("invalid text[] value %T", v)
+	}
+	var a pgtype.FlatArray[string]
+	if err := pgtype.NewMap().Scan(pgtype.TextArrayOID, pgtype.TextFormatCode, src, &a); err != nil {
+		return err
+	}
+	if a == nil {
+		*s = nil
+		return nil
+	}
+	*s = StringSlice(a)
+	return nil
+}
+
 type Part struct {
 	ID          uuid.UUID `json:"id" gorm:"type:uuid;primaryKey"`
 	SKU         string    `json:"sku"`
@@ -184,8 +236,9 @@ type Part struct {
 	// create field does not become false under GORM's zero-value write.
 	SerialAware *bool `json:"serial_aware"`
 	// Null is the General group
-	ProjectID           *uuid.UUID `json:"project_id"`
-	SpecificationPDFURL *string    `json:"specification_pdf_url" gorm:"column:specification_pdf_url"`
+	ProjectID *uuid.UUID `json:"project_id"`
+	// Public URLs of uploaded specification PDFs; null or 1–10 non-blank URLs.
+	SpecificationPDFURLs StringSlice `json:"specification_pdf_urls" gorm:"column:specification_pdf_urls;type:text[]"`
 	// Stored leaf price (0 for assemblies); overwritten with the resolved
 	// part_composite_price() value on read responses.
 	CompositePrice Money `json:"composite_price" gorm:"type:numeric(14,2);not null;default:0"`

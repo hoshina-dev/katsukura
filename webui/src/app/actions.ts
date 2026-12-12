@@ -132,8 +132,15 @@ export async function uploadSpecificationPdf(
   }
 }
 
-export async function setPartSpecification(partId: string, url: string | null) {
-  return mutate(() => updatePart(partId, { specification_pdf_url: url }));
+export async function setPartSpecification(
+  partId: string,
+  urls: string[] | null,
+) {
+  return mutate(() =>
+    updatePart(partId, {
+      specification_pdf_urls: urls && urls.length > 0 ? urls : null,
+    }),
+  );
 }
 
 // Returns errors, or opens the new part's page on success
