@@ -24,8 +24,8 @@ export type Part = {
   serial_aware: boolean;
   // Null is the General group
   project_id: string | null;
-  // Public URL of the uploaded specification PDF
-  specification_pdf_url: string | null;
+  // Public URLs of uploaded specification PDFs (at most 10)
+  specification_pdf_urls: string[] | null;
   // Filled on part lists and details
   stock?: Stock;
   component_count?: number;
@@ -253,6 +253,7 @@ export function parseCatalogView(params: SearchParams): CatalogView {
 export const MAX_IMAGE_BYTES = 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+export const MAX_SPECIFICATION_PDFS = 10;
 
 export function imageUrls(metadata: Metadata) {
   return (metadata.image_urls ?? []).filter(
