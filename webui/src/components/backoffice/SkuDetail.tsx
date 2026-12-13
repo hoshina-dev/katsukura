@@ -178,7 +178,7 @@ function SkuBody({ part, items, page, search }: Loaded) {
               save={savePart.bind(null, part.id)}
             />
             <SpecificationPdf
-              value={part.specification_pdf_url}
+              value={part.specification_pdf_urls}
               save={setPartSpecification.bind(null, part.id)}
             />
           </Stack>

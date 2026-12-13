@@ -92,6 +92,36 @@ func TestPricePatch(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+func TestSpecificationPDFURLsPatch(t *testing.T) {
+	ok := map[string]any{"specification_pdf_urls": []any{" https://a/x.pdf ", "https://b/y.pdf"}}
+	if e := validatePatch(ok, "specification_pdf_urls"); e != nil {
+		t.Fatal(e)
+	}
+	got, _ := ok["specification_pdf_urls"].(models.StringSlice)
+	if len(got) != 2 || got[0] != "https://a/x.pdf" {
+		t.Fatalf("normalized: %v", ok["specification_pdf_urls"])
+	}
+	clear := map[string]any{"specification_pdf_urls": []any{}}
+	if e := validatePatch(clear, "specification_pdf_urls"); e != nil || clear["specification_pdf_urls"] != nil {
+		t.Fatalf("empty list: %v %v", clear, e)
+	}
+	null := map[string]any{"specification_pdf_urls": nil}
+	if e := validatePatch(null, "specification_pdf_urls"); e != nil || null["specification_pdf_urls"] != nil {
+		t.Fatalf("null: %v %v", null, e)
+	}
+	tooMany := make([]any, models.MaxSpecificationPDFs+1)
+	for i := range tooMany {
+		tooMany[i] = "https://x/" + string(rune('a'+i)) + ".pdf"
+	}
+	if e := validatePatch(map[string]any{"specification_pdf_urls": tooMany}, "specification_pdf_urls"); e == nil {
+		t.Fatal("accepted more than max URLs")
+	}
+	for _, bad := range []any{"https://x.pdf", []any{""}, []any{1}} {
+		if e := validatePatch(map[string]any{"specification_pdf_urls": bad}, "specification_pdf_urls"); e == nil {
+			t.Fatalf("accepted %v", bad)
+		}
+	}
+}
 func TestDecodeObject(t *testing.T) {
 	for _, body := range []string{"null", "[]", "42", "bad"} {
 		var m map[string]any

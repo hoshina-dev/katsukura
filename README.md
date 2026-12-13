@@ -43,8 +43,8 @@ uses port 5438 to avoid the usual local PostgreSQL port. `make build` produces
   project moves its parts and items to General.
 - `parts`: one schema per unique SKU, with JSONB object metadata. When `sku` is
   omitted on create, the API generates `RF-` plus 8 random hex digits.
-  `specification_pdf_url` is the public URL of an optional specification PDF
-  uploaded through `/uploads/pdf`.
+  `specification_pdf_urls` is an optional list of up to 10 public specification
+  PDF URLs uploaded through `/uploads/pdf` (one file per upload).
   `serial_aware` (default true) is set only on create: false means items of
   that SKU are stocked without serial numbers (nuts, bolts, and similar).
   `low_stock_threshold` (default 0) is the number of available items at or below
@@ -167,7 +167,7 @@ All endpoints use `/api/v1`. JSON field names use snake_case. Lists return
 | `/metadata/schema` | GET the metadata JSON Schema |
 | `/metadata/validate` | POST metadata; returns it with defaults filled in, as a create would store it, or 400 |
 | `/uploads` | POST one multipart `file` (JPEG, PNG, or WebP, at most 1 MB); returns `{url}` when object storage is configured |
-| `/uploads/pdf` | POST one multipart PDF `file` (at most 10 MB) for a unit's `specification_pdf_url`; returns `{url}` when object storage is configured |
+| `/uploads/pdf` | POST one multipart PDF `file` (at most 10 MB); returns `{url}` to add to a unit's `specification_pdf_urls` (at most 10) when object storage is configured |
 
 Parts carry three price fields as decimal strings (`"12.50"`), never floats:
 `composite_price` (resolved from the bill of materials for assemblies; stored only

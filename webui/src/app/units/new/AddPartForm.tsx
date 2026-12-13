@@ -44,7 +44,7 @@ export function AddPartForm() {
   const initialProject =
     linkedProject && linkedProject !== GENERAL_PROJECT ? linkedProject : null;
   const [projectId, setProjectId] = useState(initialProject);
-  const [specification, setSpecification] = useState<string | null>(null);
+  const [specification, setSpecification] = useState<string[] | null>(null);
   const [composite, setComposite] = useState<string | number>("0.00");
   const [unit, setUnit] = useState<string | number>("");
   // Starts at the level that warns only once nothing is free
@@ -54,7 +54,7 @@ export function AddPartForm() {
     name.trim() !== "" ||
       description.trim() !== "" ||
       projectId !== initialProject ||
-      specification !== null ||
+      (specification !== null && specification.length > 0) ||
       !serialAware ||
       moneyInput(composite) !== "0.00" ||
       moneyInput(unit) !== "" ||
@@ -80,7 +80,7 @@ export function AddPartForm() {
         metadata: parsed.metadata,
         serial_aware: serialAware,
         project_id: projectId,
-        specification_pdf_url: specification,
+        specification_pdf_urls: specification,
         composite_price: moneyInput(composite) || "0.00",
         unit_price: moneyInput(unit) === "" ? null : moneyInput(unit),
         low_stock_threshold: lowStock,
