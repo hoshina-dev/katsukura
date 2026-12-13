@@ -299,7 +299,7 @@ func (h *Handler) ValidateMetadata(c *fiber.Ctx) error {
 }
 func (h *Handler) CreatePart(c *fiber.Ctx) error {
 	v := new(models.Part)
-	if e := body(c, v, "sku", "name", "description", "metadata", "serial_aware", "composite_price", "unit_price", "project_id", "specification_pdf_url"); e != nil {
+	if e := body(c, v, "sku", "name", "description", "metadata", "serial_aware", "composite_price", "unit_price", "project_id", "specification_pdf_url", "low_stock_threshold"); e != nil {
 		return e
 	}
 	return reply(c, 201, v, h.api.CreatePart(c.UserContext(), v))

@@ -47,6 +47,8 @@ export function AddPartForm() {
   const [specification, setSpecification] = useState<string | null>(null);
   const [composite, setComposite] = useState<string | number>("0.00");
   const [unit, setUnit] = useState<string | number>("");
+  // Starts at the level that warns only once nothing is free
+  const [lowStock, setLowStock] = useState(0);
   // The success redirect is a router navigation, which this doesn't guard
   useUnsavedChanges(
     name.trim() !== "" ||
@@ -56,6 +58,7 @@ export function AddPartForm() {
       !serialAware ||
       moneyInput(composite) !== "0.00" ||
       moneyInput(unit) !== "" ||
+      lowStock !== 0 ||
       metadataForm.dirty,
   );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -80,6 +83,7 @@ export function AddPartForm() {
         specification_pdf_url: specification,
         composite_price: moneyInput(composite) || "0.00",
         unit_price: moneyInput(unit) === "" ? null : moneyInput(unit),
+        low_stock_threshold: lowStock,
       });
       // Success opens the new part. Staying here means the API rejected it.
       if (!result.error && !result.fields) return;
@@ -130,6 +134,18 @@ export function AddPartForm() {
                 onChange={(event) =>
                   setSerialAware(event.currentTarget.checked)
                 }
+              />
+              <NumberInput
+                label="Low stock warning"
+                description="Warn when available stock is at or below this number."
+                value={lowStock}
+                // A cleared field reads as 0, the level that warns only when
+                // nothing is free
+                onChange={(value) => setLowStock(Number(value) || 0)}
+                min={0}
+                allowDecimal={false}
+                step={1}
+                error={fieldErrors.low_stock_threshold}
               />
               <NumberInput
                 label="Composite price"

@@ -2,7 +2,7 @@ import { Button, Grid, GridCol, Skeleton, Stack, Text } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 
 import { PageError } from "@/app/error";
-import { savePart, setPartProject, setPartSpecification } from "@/app/actions";
+import { savePart, setPartLowStockThreshold, setPartProject, setPartSpecification } from "@/app/actions";
 import { NotFound } from "@/app/not-found";
 import {
   bomHref,
@@ -145,7 +145,12 @@ function SkuBody({ part, items, page, search }: Loaded) {
         meta={
           <>
             <IdTag>{part.sku}</IdTag>
-            {part.stock && <StockCounts stock={part.stock} />}
+            {part.stock && (
+              <StockCounts
+                stock={part.stock}
+                threshold={part.low_stock_threshold ?? 0}
+              />
+            )}
           </>
         }
       />
@@ -161,6 +166,10 @@ function SkuBody({ part, items, page, search }: Loaded) {
               name={part.name}
               text={{ label: "Description", value: part.description }}
               metadata={part.metadata}
+              threshold={{
+                value: part.low_stock_threshold ?? 0,
+                save: setPartLowStockThreshold.bind(null, part.id),
+              }}
               prices={{
                 compositePrice: part.composite_price ?? "0.00",
                 unitPrice: part.unit_price,

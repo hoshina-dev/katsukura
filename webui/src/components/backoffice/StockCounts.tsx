@@ -1,6 +1,6 @@
-import { Box, Group, Text } from "@mantine/core";
+import { Badge, Box, Group, Text } from "@mantine/core";
 
-import type { Stock } from "@/libs/inventory";
+import { isLowStock, lowStockLabel, type Stock } from "@/libs/inventory";
 
 // Installed share of stock in the primary colour, free share tinted; no
 // stock is an empty dashed outline so it can't pass for "none in use"
@@ -30,8 +30,34 @@ export function StockMeter({
   );
 }
 
-// Total items of a SKU, and how many are installed or free
-export function StockCounts({ stock }: { stock: Stock }) {
+// Orange light badge while available stock is at or below the unit's own level.
+// Rendered nowhere when the level is not met, so callers do not check first.
+export function LowStockBadge({
+  stock,
+  threshold,
+  size = "xs",
+}: {
+  stock: Stock;
+  threshold: number;
+  size?: "xs" | "sm";
+}) {
+  if (!isLowStock(stock, threshold)) return null;
+  return (
+    <Badge color="orange" variant="light" radius="sm" size={size}>
+      {lowStockLabel(stock, threshold)}
+    </Badge>
+  );
+}
+
+// Total items of a SKU, and how many are installed or free. Total and In use stay
+// informational; only Available drives the warning.
+export function StockCounts({
+  stock,
+  threshold,
+}: {
+  stock: Stock;
+  threshold?: number;
+}) {
   const counts = [
     ["Total", stock.total],
     ["In use", stock.in_use],
@@ -48,6 +74,9 @@ export function StockCounts({ stock }: { stock: Stock }) {
         </Text>
       ))}
       <StockMeter stock={stock} w={120} />
+      {threshold !== undefined && (
+        <LowStockBadge stock={stock} threshold={threshold} size="sm" />
+      )}
     </Group>
   );
 }

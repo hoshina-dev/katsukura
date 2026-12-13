@@ -1,7 +1,9 @@
 import {
   imageUrls,
+  isLowStock,
   isPositiveInt,
   itemHref,
+  lowStockLabel,
   parseBomCatalogQuery,
   parseCatalogQuery,
   parseCatalogView,
@@ -99,5 +101,33 @@ describe("helpers", () => {
   it("pluralizes items", () => {
     expect(itemsLabel(1)).toBe("1 item");
     expect(itemsLabel(0)).toBe("0 items");
+  });
+});
+
+describe("low stock", () => {
+  const stock = (available: number) => ({
+    total: available,
+    in_use: 0,
+    available,
+  });
+
+  it("warns at or below the level, and 0 still warns when nothing is free", () => {
+    expect(isLowStock(stock(0), 0)).toBe(true);
+    expect(isLowStock(stock(1), 0)).toBe(false);
+    expect(isLowStock(stock(5), 0)).toBe(false);
+  });
+
+  it("warns at the level itself and every count below it", () => {
+    expect(isLowStock(stock(6), 5)).toBe(false);
+    expect(isLowStock(stock(5), 5)).toBe(true);
+    expect(isLowStock(stock(3), 5)).toBe(true);
+    expect(isLowStock(stock(0), 5)).toBe(true);
+  });
+
+  it("calls an empty unit out of stock and the rest running low", () => {
+    expect(lowStockLabel(stock(0), 0)).toBe("Out of stock");
+    expect(lowStockLabel(stock(0), 5)).toBe("Out of stock");
+    expect(lowStockLabel(stock(3), 5)).toBe("Running low");
+    expect(lowStockLabel(stock(5), 5)).toBe("Running low");
   });
 });

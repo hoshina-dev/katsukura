@@ -37,6 +37,9 @@ interface DetailsEditorProps {
   text?: { label: string; value: string | null };
   metadata: Metadata;
   prices?: PriceFields;
+  // Per-unit low stock level, saved on its own through its own action so the
+  // rest of the form is untouched
+  threshold?: { value: number; save: (value: number) => Promise<SubmitResult> };
   // Server action bound to the part or item being edited
   save: (
     metadata: Record<string, unknown>,
@@ -51,6 +54,13 @@ function moneyInput(value: string | number): string {
   return String(value);
 }
 
+// The threshold is a whole number of 0 or more, or null while the field is blank
+function thresholdNumber(value: string | number): number | null {
+  if (value === "" || value === undefined || value === null) return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) ? parsed : null;
+}
+
 // Save validates on the backend; schema errors show on their fields
 export function DetailsEditor({
   title,
@@ -58,6 +68,7 @@ export function DetailsEditor({
   text,
   metadata,
   prices: initialPrices,
+  threshold: initialThreshold,
   save,
 }: DetailsEditorProps) {
   const router = useRouter();
@@ -107,10 +118,47 @@ export function DetailsEditor({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const textChanged = value.trim() !== savedValue;
+  // The threshold saves on its own, so it keeps its own draft and baseline
+  const [threshold, setThreshold] = useState<string | number>(
+    initialThreshold?.value ?? 0,
+  );
+  const [savedThreshold, setSavedThreshold] = useState(initialThreshold?.value ?? 0);
+  const [thresholdPending, startThresholdTransition] = useTransition();
+  const [thresholdError, setThresholdError] = useState<string | null>(null);
+  const thresholdChanged =
+    initialThreshold !== undefined &&
+    thresholdNumber(threshold) !== savedThreshold;
   const dirty =
     form.dirty || textChanged || nameChanged || compositeChanged || unitChanged;
 
   useUnsavedChanges(dirty);
+
+  // The threshold is not part of the details form, so it submits separately and
+  // reports its own failure on its own field
+  const saveThreshold = () => {
+    const next = thresholdNumber(threshold);
+    if (initialThreshold === undefined || next === null || next < 0) {
+      setThresholdError("Enter a whole number of 0 or more");
+      return;
+    }
+    setThresholdError(null);
+    startThresholdTransition(async () => {
+      const result = await initialThreshold
+        .save(next)
+        .catch((): SubmitResult => ({
+          error: "Could not save. Check your connection and try again.",
+        }));
+      if (result.error || result.fields?.low_stock_threshold) {
+        setThresholdError(
+          result.fields?.low_stock_threshold ?? result.error ?? "Could not save",
+        );
+        return;
+      }
+      setSavedThreshold(next);
+      setJustSaved(true);
+      router.refresh();
+    });
+  };
 
   return (
     <Section
@@ -203,6 +251,39 @@ export function DetailsEditor({
               autosize
               minRows={2}
             />
+          )}
+          {initialThreshold !== undefined && (
+            <Box>
+              <NumberInput
+                label={
+                  <ChangedLabel changed={thresholdChanged}>
+                    Low stock warning
+                  </ChangedLabel>
+                }
+                description="Warn when available stock is at or below this number."
+                value={threshold}
+                onChange={setThreshold}
+                min={0}
+                allowDecimal={false}
+                step={1}
+                error={thresholdError ?? fieldErrors.low_stock_threshold}
+                rightSectionWidth={92}
+                // Saves on its own, so it must not submit the details form
+                rightSection={
+                  thresholdChanged ? (
+                    <Button
+                      type="button"
+                      size="compact-xs"
+                      variant="light"
+                      loading={thresholdPending}
+                      onClick={saveThreshold}
+                    >
+                      Save level
+                    </Button>
+                  ) : undefined
+                }
+              />
+            </Box>
           )}
           {initialPrices && (
             <Stack gap="sm">
