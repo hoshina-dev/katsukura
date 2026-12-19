@@ -12,8 +12,14 @@ import {
   TextInput,
   Tooltip,
   UnstyledButton,
+  VisuallyHidden,
 } from "@mantine/core";
-import { IconInfoCircle, IconPlus, IconSearch, IconSitemap } from "@tabler/icons-react";
+import {
+  IconInfoCircle,
+  IconPlus,
+  IconSearch,
+  IconSitemap,
+} from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -31,6 +37,7 @@ import {
 import { getCatalog, getPart, isMissing } from "@/libs/katsukuraApi";
 import { Link, useRefreshToken, useRouter, useSearchParams } from "@/libs/nav";
 
+import { BomExportButton } from "./BomExportButton";
 import { BOM_LOCK_EXPLANATION, BomSection } from "./BomSection";
 import {
   CatalogFiltersControl,
@@ -147,6 +154,7 @@ function BomList({
   const [result, setResult] = useState<
     { key: string; entries: CatalogEntry[]; total: number } | { error: string }
   >();
+  const [exportError, setExportError] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -223,6 +231,11 @@ function BomList({
   const searchParams = params.toString();
   return (
     <Stack gap="md">
+      {exportError && (
+        <Alert color="red" variant="light" withCloseButton onClose={() => setExportError(null)}>
+          {exportError}
+        </Alert>
+      )}
       {starting && !pending && (
         <Text size="sm" c="gray.7">Choose a unit to add its first BOM.</Text>
       )}
@@ -240,6 +253,9 @@ function BomList({
               <CatalogSortHeader label="Price" field="price" query={query} ta="right" w={112} />
               <CatalogSortHeader label="Slots" field="slots" query={query} ta="right" w={96} visibleFrom="sm" />
               <CatalogSortHeader label="Editing" field="editing" query={query} w={165} visibleFrom="sm" />
+              <Table.Th w={52} ta="right">
+                <VisuallyHidden>Export</VisuallyHidden>
+              </Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -299,6 +315,16 @@ function BomList({
                 </Table.Td>
                 <Table.Td visibleFrom="sm">
                   <BomEditingStatus itemCount={entry.stock.total} />
+                </Table.Td>
+                <Table.Td ta="right">
+                  {entry.componentCount > 0 ? (
+                    <BomExportButton
+                      partId={entry.id}
+                      unitName={entry.name}
+                      variant="row"
+                      onError={setExportError}
+                    />
+                  ) : null}
                 </Table.Td>
               </Table.Tr>
             ))}
@@ -416,9 +442,18 @@ export function BomDetail({ partId }: { partId: string }) {
           </>
         )}
         actions={part && (
-          <Button component={Link} href={skuHref(part.sku)} variant="default">
-            Open unit
-          </Button>
+          <Group gap="xs">
+            {part.components.length > 0 && (
+              <BomExportButton
+                partId={part.id}
+                unitName={part.name}
+                variant="detail"
+              />
+            )}
+            <Button component={Link} href={skuHref(part.sku)} variant="default">
+              Open unit
+            </Button>
+          </Group>
         )}
       />
       {result === undefined && (

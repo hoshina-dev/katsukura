@@ -3,12 +3,23 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { NavigationProvider, useSearchParams } from "@/libs/nav";
 import { render } from "@/tests/utils";
 
-import { BomDirectory } from "./BomPage";
+import { BomDetail, BomDirectory } from "./BomPage";
 
 const getCatalog = vi.fn();
+const getPart = vi.fn();
+const downloadBomExcelMock = vi.fn((_part: unknown) => Promise.resolve());
+
+vi.mock("@/libs/bomExcel", () => ({
+  downloadBomExcel: (part: unknown) => downloadBomExcelMock(part),
+  bomExcelFilename: (sku: string) => `${sku}-bom.xlsx`,
+  buildBomWorkbook: vi.fn(),
+}));
+
 vi.mock("@/libs/katsukuraApi", async (original) => ({
   ...(await original<typeof import("@/libs/katsukuraApi")>()),
   getCatalog: (...args: unknown[]) => getCatalog(...args),
+  getPart: (...args: unknown[]) => getPart(...args),
+  searchParts: () => Promise.resolve({ data: [], total: 0, limit: 20, offset: 0 }),
   getCatalogFacets: () => Promise.resolve({
     category: [],
     manufacturer: [],
@@ -62,5 +73,96 @@ describe("BOM directory filters", () => {
     }, 25));
     expect(await screen.findByText("No units are ready for a new BOM")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "New unit" })).toHaveAttribute("href", "/units/new");
+  });
+});
+
+const assemblyEntry = {
+  id: "asm-1",
+  sku: "IKE-C-001",
+  name: "Cabinet",
+  description: null,
+  imageUrl: null,
+  stock: { total: 0, in_use: 0, available: 0 },
+  lowStockThreshold: 0,
+  componentCount: 2,
+  effectiveUnitPrice: "99.00",
+  hasUnitPriceOverride: false,
+};
+
+const partWithBom = {
+  id: "asm-1",
+  sku: "IKE-C-001",
+  name: "Cabinet",
+  description: null,
+  metadata: {},
+  composite_price: "99.00",
+  unit_price: null,
+  effective_unit_price: "99.00",
+  archived_at: null,
+  serial_aware: true,
+  low_stock_threshold: 0,
+  project_id: null,
+  specification_pdf_urls: null,
+  stock: { total: 0, in_use: 0, available: 0 },
+  components: [
+    {
+      id: "c1",
+      parent_part_id: "asm-1",
+      child_part_id: "child-1",
+      slot: "door",
+      required_quantity: 2,
+      child_part: {
+        id: "child-1",
+        sku: "IKE-C-002",
+        name: "Door",
+        description: null,
+        metadata: {},
+        composite_price: "0.00",
+        unit_price: null,
+        effective_unit_price: "5.00",
+        archived_at: null,
+        serial_aware: true,
+        low_stock_threshold: 0,
+        project_id: null,
+        specification_pdf_urls: null,
+      },
+    },
+  ],
+  parents: [],
+};
+
+describe("BOM export", () => {
+  beforeEach(() => {
+    downloadBomExcelMock.mockClear();
+    getPart.mockReset();
+    getPart.mockResolvedValue(partWithBom);
+  });
+
+  it("shows a per-row export control for assemblies with slots", async () => {
+    getCatalog.mockResolvedValue({ entries: [assemblyEntry], total: 1 });
+    renderDirectory("/bom");
+    expect(
+      await screen.findByRole("button", { name: "Export Cabinet BOM to Excel" }),
+    ).toBeInTheDocument();
+  });
+
+  it("downloads from the directory export control", async () => {
+    getCatalog.mockResolvedValue({ entries: [assemblyEntry], total: 1 });
+    renderDirectory("/bom");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Export Cabinet BOM to Excel" }),
+    );
+    await waitFor(() => expect(getPart).toHaveBeenCalledWith("asm-1"));
+    await waitFor(() => expect(downloadBomExcelMock).toHaveBeenCalledWith(partWithBom));
+  });
+
+  it("shows Export Excel on the BOM detail page", async () => {
+    render(
+      <NavigationProvider>
+        <BomDetail partId="asm-1" />
+      </NavigationProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Export Excel" }));
+    await waitFor(() => expect(downloadBomExcelMock).toHaveBeenCalledWith(partWithBom));
   });
 });
