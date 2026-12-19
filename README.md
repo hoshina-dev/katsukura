@@ -47,6 +47,9 @@ uses port 5438 to avoid the usual local PostgreSQL port. `make build` produces
   PDF URLs uploaded through `/uploads/pdf` (one file per upload).
   `serial_aware` (default true) is set only on create: false means items of
   that SKU are stocked without serial numbers (nuts, bolts, and similar).
+  `low_stock_threshold` (default 0) is the number of available items at or below
+  which the UI warns about that SKU; the UI shows "Out of stock" when nothing is
+  free and "Running low" while some still are.
 - `part_components`: parent SKU, child SKU, named slot, and exact quantity.
 - `inventory_items`: one physical unit, nullable serial number, and JSONB object
   metadata. Non-null serial numbers are unique within a SKU and
@@ -149,7 +152,7 @@ All endpoints use `/api/v1`. JSON field names use snake_case. Lists return
 |---|---|
 | `/projects` | List every project with `part_count` and `item_count`, plus `general` counts for rows without a project; create `{name, description?, image_url?}` |
 | `/projects/:id` | Read, PATCH `name`, `description`, `image_url`, or DELETE (its parts and items move to General) |
-| `/parts` | List/search/paginate and create SKU schemas; `has_bom=true` lists only assemblies; each listed part has `stock` (`total`, `in_use`, `available` item counts) and prices; create accepts `serial_aware` (bool, default true) |
+| `/parts` | List/search/paginate and create SKU schemas; `has_bom=true` lists only assemblies; each listed part has `stock` (`total`, `in_use`, `available` item counts), `low_stock_threshold`, and prices; create accepts `serial_aware` (bool, default true) and `low_stock_threshold` (integer, default 0) |
 | `/parts/:id` | Read with BOM, `stock`, and prices; edit, archive, restore |
 | `/parts/:id/components` | List and add BOM requirements |
 | `/parts/filters` | List distinct catalog metadata filter values. Use `unit_type` to scope options to assemblies or units without a BOM. |

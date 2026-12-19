@@ -235,6 +235,9 @@ type Part struct {
 	// Whether items of this SKU get serial numbers. Pointer so an omitted
 	// create field does not become false under GORM's zero-value write.
 	SerialAware *bool `json:"serial_aware"`
+	// Available stock at or below which the UI warns. Pointer for the same
+	// reason; the column is NOT NULL, so create always fills it.
+	LowStockThreshold *int `json:"low_stock_threshold" gorm:"column:low_stock_threshold;not null;default:0"`
 	// Null is the General group
 	ProjectID *uuid.UUID `json:"project_id"`
 	// Public URLs of uploaded specification PDFs; null or 1–10 non-blank URLs.

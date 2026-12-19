@@ -22,6 +22,9 @@ export type Part = {
   effective_unit_price: Money;
   archived_at: string | null;
   serial_aware: boolean;
+  // Available stock at or below which the unit warns; 0 warns only when nothing
+  // is free
+  low_stock_threshold: number;
   // Null is the General group
   project_id: string | null;
   // Public URLs of uploaded specification PDFs (at most 10)
@@ -191,6 +194,8 @@ export type CatalogEntry = {
   description: string | null;
   imageUrl: string | null;
   stock: Stock;
+  // The unit's own low stock level, 0 when unset
+  lowStockThreshold: number;
   componentCount: number;
   effectiveUnitPrice: Money;
   hasUnitPriceOverride: boolean;
@@ -290,6 +295,19 @@ export function generateSerialNumber() {
 
 export function isPositiveInt(value: unknown) {
   return Number.isInteger(Number(value)) && Number(value) >= 1;
+}
+
+// Warn when available stock (items not installed in another item) is at or below
+// the unit's own threshold. 0 is the starting level and still warns once the last
+// free item is gone.
+export function isLowStock(stock: Stock, threshold: number) {
+  return stock.available <= threshold;
+}
+
+// Only meaningful when isLowStock is true: nothing left is "Out of stock",
+// while some free items remain but are at or below the level.
+export function lowStockLabel(stock: Stock, threshold: number) {
+  return stock.available === 0 ? "Out of stock" : "Running low";
 }
 
 export function itemsLabel(count: number) {

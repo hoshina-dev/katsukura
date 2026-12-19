@@ -235,6 +235,25 @@ const MaxNewItems = 1000
 // maxQuantity is the largest BOM quantity the database column holds.
 const maxQuantity = math.MaxInt32
 
+// maxThreshold is the largest low stock threshold the database column holds.
+const maxThreshold = math.MaxInt32
+
+// wholeNumber parses a JSON value as a whole number, rejecting fractions and
+// anything that is not a number.
+func wholeNumber(v any) (int64, bool) {
+	switch x := v.(type) {
+	case json.Number:
+		n, err := strconv.ParseInt(string(x), 10, 64)
+		return n, err == nil
+	case float64:
+		if x != float64(int64(x)) {
+			return 0, false
+		}
+		return int64(x), true
+	}
+	return 0, false
+}
+
 // newSKU returns "RF-" plus 8 random hex digits, used when a part has no SKU.
 func newSKU() string {
 	b := make([]byte, 4)
@@ -268,6 +287,12 @@ func (s *Service) CreatePart(ctx context.Context, p *models.Part) error {
 	if p.SerialAware == nil {
 		aware := true
 		p.SerialAware = &aware
+	}
+	if p.LowStockThreshold == nil {
+		zero := 0
+		p.LowStockThreshold = &zero
+	} else if *p.LowStockThreshold < 0 || *p.LowStockThreshold > maxThreshold {
+		return apperrors.Invalid("low_stock_threshold must be a whole number of 0 or more")
 	}
 	if p.CompositePrice == "" {
 		p.CompositePrice = models.ZeroMoney
@@ -589,7 +614,7 @@ func (s *Service) ArchiveItem(ctx context.Context, id uuid.UUID) error {
 	})
 }
 func (s *Service) UpdatePart(ctx context.Context, id uuid.UUID, p map[string]any) (v *models.Part, e error) {
-	if e = validatePatch(p, "sku name description metadata archived_at composite_price unit_price project_id specification_pdf_urls"); e != nil {
+	if e = validatePatch(p, "sku name description metadata archived_at composite_price unit_price project_id specification_pdf_urls low_stock_threshold"); e != nil {
 		return
 	}
 	e = s.write(ctx, func(r Store) error {
@@ -705,22 +730,15 @@ func validatePatch(p map[string]any, allowed string) error {
 			}
 			p[k] = models.JSONMap(m)
 		case "required_quantity":
-			var n int64
-			var err error
-			switch x := v.(type) {
-			case json.Number:
-				n, err = strconv.ParseInt(string(x), 10, 32)
-			case float64:
-				if x != float64(int64(x)) {
-					err = fmt.Errorf("fractional")
-				} else {
-					n = int64(x)
-				}
-			default:
-				err = fmt.Errorf("invalid number")
-			}
-			if err != nil || n < 1 || n > maxQuantity {
+			n, ok := wholeNumber(v)
+			if !ok || n < 1 || n > maxQuantity {
 				return apperrors.Invalid("required_quantity must be a positive integer")
+			}
+			p[k] = int(n)
+		case "low_stock_threshold":
+			n, ok := wholeNumber(v)
+			if !ok || n < 0 || n > maxThreshold {
+				return apperrors.Invalid("low_stock_threshold must be a whole number of 0 or more")
 			}
 			p[k] = int(n)
 		case "composite_price":

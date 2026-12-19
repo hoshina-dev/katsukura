@@ -21,6 +21,8 @@ import { useEffect, useState } from "react";
 import { loadCatalogPage } from "@/app/actions";
 import {
   type CatalogEntry,
+  isLowStock,
+  lowStockLabel,
   type CatalogQuery,
   skuHref,
 } from "@/libs/inventory";
@@ -28,7 +30,7 @@ import {
 import { DeletePartButton } from "./DeletePartButton";
 import { CatalogSortHeader } from "./CatalogSorting";
 import { PartImage } from "./PartImage";
-import { StockMeter } from "./StockCounts";
+import { LowStockBadge, StockMeter } from "./StockCounts";
 
 interface CatalogTableProps {
   // The first step of results, rendered on the server
@@ -164,6 +166,10 @@ export function CatalogTable({
                           {entry.name}
                         </Text>
                         <AssemblyBadge count={entry.componentCount} />
+                        <LowStockBadge
+                          stock={entry.stock}
+                          threshold={entry.lowStockThreshold}
+                        />
                       </Group>
                       <Text size="xs" c="dimmed" ff="monospace">
                         {entry.sku}
@@ -182,6 +188,8 @@ export function CatalogTable({
                       >
                         {entry.effectiveUnitPrice} · {entry.stock.in_use} in use
                         · {entry.stock.available} free
+                        {isLowStock(entry.stock, entry.lowStockThreshold) &&
+                          ` · ${lowStockLabel(entry.stock, entry.lowStockThreshold)}`}
                       </Text>
                     </Box>
                   </Group>
@@ -201,7 +209,14 @@ export function CatalogTable({
                 </TableTd>
                 <TableTd
                   ta="right"
-                  c={entry.stock.available === 0 ? "dimmed" : undefined}
+                  // Orange while low; an unthresholded empty unit stays dimmed
+                  c={
+                    isLowStock(entry.stock, entry.lowStockThreshold)
+                      ? "orange"
+                      : entry.stock.available === 0
+                        ? "dimmed"
+                        : undefined
+                  }
                   visibleFrom="sm"
                 >
                   {entry.stock.available}

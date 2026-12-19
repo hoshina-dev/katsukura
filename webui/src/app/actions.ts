@@ -214,6 +214,14 @@ export async function setPartProject(partId: string, projectId: string | null) {
   return mutate(() => updatePart(partId, { project_id: projectId }));
 }
 
+// The unit's own low stock level, whole numbers of 0 or more
+export async function setPartLowStockThreshold(
+  partId: string,
+  threshold: number,
+) {
+  return mutate(() => updatePart(partId, { low_stock_threshold: threshold }));
+}
+
 export async function setItemProject(itemId: string, projectId: string | null) {
   return mutate(() => updateItem(itemId, { project_id: projectId }));
 }

@@ -28,7 +28,7 @@ import { DeletePartButton } from "./DeletePartButton";
 import { PageHeader } from "./PageHeader";
 import { Pager } from "./Pager";
 import { PartImage } from "./PartImage";
-import { StockMeter } from "./StockCounts";
+import { LowStockBadge, StockMeter } from "./StockCounts";
 
 const GRID_COLS = { base: 2, sm: 3, md: 4, lg: 6 };
 
@@ -71,6 +71,10 @@ function CatalogCard({ entry }: { entry: CatalogEntry }) {
           <Text size="xs" c="dimmed" className="tabular">
             {entry.stock.in_use} in use · {entry.stock.available} free
           </Text>
+          <LowStockBadge
+            stock={entry.stock}
+            threshold={entry.lowStockThreshold}
+          />
         </Stack>
       </Box>
     </Link>

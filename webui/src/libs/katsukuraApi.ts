@@ -89,6 +89,8 @@ export type NewPart = Pick<Part, "name" | "description" | "metadata"> & {
   specification_pdf_urls?: string[] | null;
   composite_price?: string;
   unit_price?: string | null;
+  // Omitted means 0, the level that warns only when nothing is free
+  low_stock_threshold?: number;
 };
 
 export function createPart(part: NewPart) {
@@ -97,7 +99,7 @@ export function createPart(part: NewPart) {
 
 export function updatePart(
   id: string,
-  patch: Partial<Pick<Part, "name" | "description" | "metadata" | "project_id" | "specification_pdf_urls">> & {
+  patch: Partial<Pick<Part, "name" | "description" | "metadata" | "project_id" | "specification_pdf_urls" | "low_stock_threshold">> & {
     // null clears / resets: composite_price -> 0.00, unit_price -> no override
     composite_price?: string | null;
     unit_price?: string | null;
@@ -251,6 +253,7 @@ function toEntry(part: Part): CatalogEntry {
     description: part.description,
     imageUrl: imageUrls(part.metadata)[0] ?? null,
     stock: part.stock ?? { total: 0, in_use: 0, available: 0 },
+    lowStockThreshold: part.low_stock_threshold ?? 0,
     componentCount: part.component_count ?? 0,
     effectiveUnitPrice:
       part.effective_unit_price ?? part.unit_price ?? part.composite_price ?? "0.00",

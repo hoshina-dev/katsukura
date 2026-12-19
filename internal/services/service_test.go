@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"github.com/google/uuid"
 	"github.com/hoshina-dev/katsukura/internal/models"
@@ -40,10 +41,27 @@ func TestNewMetadataFillsDefaults(t *testing.T) {
 	}
 }
 func TestInvalidPatch(t *testing.T) {
-	for _, p := range []map[string]any{{"metadata": nil}, {"metadata": map[string]any{"image_url": "x"}}, {"metadata": map[string]any{"category": "x"}}, {"archived_at": "2026-01-01"}, {"part_id": "immutable"}, {"required_quantity": float64(1.5)}, {"required_quantity": float64(0)}, {"name": "  "}, {"composite_price": "-1"}, {"composite_price": "1.234"}, {"unit_price": "abc"}} {
-		if e := validatePatch(p, "metadata archived_at required_quantity name composite_price unit_price"); e == nil {
+	for _, p := range []map[string]any{{"metadata": nil}, {"metadata": map[string]any{"image_url": "x"}}, {"metadata": map[string]any{"category": "x"}}, {"archived_at": "2026-01-01"}, {"part_id": "immutable"}, {"required_quantity": float64(1.5)}, {"required_quantity": float64(0)}, {"name": "  "}, {"composite_price": "-1"}, {"composite_price": "1.234"}, {"unit_price": "abc"}, {"low_stock_threshold": float64(-1)}, {"low_stock_threshold": float64(1.5)}, {"low_stock_threshold": "5"}, {"low_stock_threshold": nil}} {
+		if e := validatePatch(p, "metadata archived_at required_quantity name composite_price unit_price low_stock_threshold"); e == nil {
 			t.Fatalf("accepted invalid patch %v", p)
 		}
+	}
+}
+func TestLowStockThresholdPatch(t *testing.T) {
+	p := map[string]any{"low_stock_threshold": float64(5)}
+	if e := validatePatch(p, "low_stock_threshold"); e != nil {
+		t.Fatal(e)
+	}
+	if p["low_stock_threshold"] != 5 {
+		t.Fatalf("threshold: %v", p["low_stock_threshold"])
+	}
+	// The column is NOT NULL, so null is rejected rather than stored as 0
+	if e := validatePatch(map[string]any{"low_stock_threshold": nil}, "low_stock_threshold"); e == nil {
+		t.Fatal("accepted null low_stock_threshold")
+	}
+	zero := map[string]any{"low_stock_threshold": json.Number("0")}
+	if e := validatePatch(zero, "low_stock_threshold"); e != nil || zero["low_stock_threshold"] != 0 {
+		t.Fatalf("zero threshold: %v %v", zero, e)
 	}
 }
 func TestPricePatch(t *testing.T) {
