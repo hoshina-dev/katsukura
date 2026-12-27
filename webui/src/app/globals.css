@@ -37,6 +37,7 @@ table,
   transition: border-color 150ms ease-out;
 }
 
+.catalog-card:hover,
 .catalog-card-link:hover .catalog-card,
 .catalog-card-link:focus-visible .catalog-card {
   border-color: var(--mantine-color-gray-5);
