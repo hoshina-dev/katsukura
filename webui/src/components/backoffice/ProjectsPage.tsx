@@ -22,7 +22,7 @@ import {
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PageError } from "@/app/error";
 import {
@@ -186,48 +186,168 @@ function ProjectCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const router = useRouter();
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState(project.name);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const skipBlur = useRef(false);
+  const savingRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!renaming) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [renaming]);
+
+  const startRename = () => {
+    setName(project.name);
+    setError(null);
+    setRenaming(true);
+  };
+
+  const cancelRename = () => {
+    skipBlur.current = true;
+    setRenaming(false);
+    setError(null);
+  };
+
+  const saveName = async () => {
+    if (savingRef.current) return;
+    const next = name.trim();
+    if (!next) {
+      setError("Name is required");
+      return;
+    }
+    if (next === project.name) {
+      setRenaming(false);
+      setError(null);
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      await updateProject(project.id, { name: next });
+    } catch (error) {
+      setError(errorMessage(error));
+      savingRef.current = false;
+      setSaving(false);
+      return;
+    }
+    savingRef.current = false;
+    setRenaming(false);
+    setSaving(false);
+    router.refresh();
+  };
+
+  const href = projectHref(project.id);
+
   return (
-    <Link href={projectHref(project.id)} className="catalog-card-link" style={linkStyle}>
-      <Box className="panel catalog-card" h="100%" pos="relative">
-        <PartImage src={project.image_url} alt={project.name} ratio={16 / 9} />
-        <Box
-          pos="absolute"
-          top={6}
-          right={6}
-          // The card is a link; the menu must not navigate
-          onClick={(event) => event.preventDefault()}
-        >
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <ActionIcon
-                variant="white"
-                color="gray"
-                aria-label={`Actions for ${project.name}`}
-              >
-                <IconDots size={16} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item leftSection={<IconPencil size={14} />} onClick={onEdit}>
-                Edit
-              </Menu.Item>
-              <Menu.Item
-                color="red"
-                leftSection={<IconTrash size={14} />}
-                onClick={onDelete}
-              >
-                Delete
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        </Box>
-        <CardBody
-          title={project.name}
-          description={project.description}
-          footer={counts(project)}
-        />
+    <Box className="panel catalog-card" h="100%" pos="relative">
+      <Box
+        pos="absolute"
+        top={6}
+        right={6}
+        style={{ zIndex: 1 }}
+      >
+        <Menu position="bottom-end" withinPortal>
+          <Menu.Target>
+            <ActionIcon
+              variant="white"
+              color="gray"
+              aria-label={`Actions for ${project.name}`}
+            >
+              <IconDots size={16} />
+            </ActionIcon>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item leftSection={<IconPencil size={14} />} onClick={onEdit}>
+              Edit
+            </Menu.Item>
+            <Menu.Item
+              color="red"
+              leftSection={<IconTrash size={14} />}
+              onClick={onDelete}
+            >
+              Delete
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
       </Box>
-    </Link>
+      <Link
+        href={href}
+        className="catalog-card-link"
+        style={linkStyle}
+        aria-label={project.name}
+      >
+        <PartImage src={project.image_url} alt="" ratio={16 / 9} />
+      </Link>
+      <Stack gap={4} p="sm">
+        {renaming ? (
+          <TextInput
+            ref={inputRef}
+            aria-label={`Name of ${project.name}`}
+            value={name}
+            disabled={saving}
+            error={error}
+            onChange={(event) => setName(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                skipBlur.current = true;
+                void saveName();
+              }
+              if (event.key === "Escape") {
+                event.preventDefault();
+                cancelRename();
+              }
+            }}
+            onBlur={() => {
+              if (skipBlur.current) {
+                skipBlur.current = false;
+                return;
+              }
+              if (!saving) void saveName();
+            }}
+          />
+        ) : (
+          <Group gap={4} wrap="nowrap">
+            <Text
+              component={Link}
+              href={href}
+              fw={500}
+              truncate
+              style={{ ...linkStyle, flex: 1, minWidth: 0 }}
+            >
+              {project.name}
+            </Text>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="sm"
+              aria-label={`Rename ${project.name}`}
+              onClick={startRename}
+            >
+              <IconPencil size={14} />
+            </ActionIcon>
+          </Group>
+        )}
+        <Link href={href} className="catalog-card-link" style={linkStyle}>
+          <Stack gap={4}>
+            {project.description && (
+              <Text size="sm" c="dimmed" lineClamp={2}>
+                {project.description}
+              </Text>
+            )}
+            <Text size="xs" c="dimmed" className="tabular">
+              {counts(project)}
+            </Text>
+          </Stack>
+        </Link>
+      </Stack>
+    </Box>
   );
 }
 
